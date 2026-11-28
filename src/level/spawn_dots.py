@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from pygame import Vector2
-from pygame.sprite import Group
 
 from ..config import HALF_TILE
-from ..entities import Dot, IdleStyle
-from ..grid import cell_center
 from .maze import Maze
+from ..node.entity.float_animation import FloatStyle
+from ..node.entity.item.dot import Dot
 
 
-def spawn_dots(maze: Maze, style: IdleStyle, points: int) -> Group[Dot]:
+def spawn_dots(
+        maze: Maze,
+        float_style: FloatStyle,
+        ) -> list[Dot]:
     """Put dots in open cells and between open neighbours.
 
     Dead ends and their directly attached cells are excluded.
@@ -19,8 +21,7 @@ def spawn_dots(maze: Maze, style: IdleStyle, points: int) -> Group[Dot]:
     corners = set(maze.corners)
     to_east = Vector2(HALF_TILE, 0)
     to_south = Vector2(0, HALF_TILE)
-    result: Group[Dot] = Group()
-
+    result: list[Dot] = []
     forbidden_cells = maze.dead_ends.copy()
 
     directions = {
@@ -38,23 +39,23 @@ def spawn_dots(maze: Maze, style: IdleStyle, points: int) -> Group[Dot]:
 
     for (x, y), cell in maze:
         pos = (x, y)
-        center = cell_center(pos)
+        center = maze.cell_center(pos)
 
         # Cell dot: only exclude forbidden cells.
         if pos not in forbidden_cells and pos not in corners:
             if pos not in maze.closed_cells:
-                result.add(Dot(center, style, points, maze.theme))
+                result.append(Dot(center, float_style, maze.theme))
 
         # East edge dot: both cells must be allowed.
         east = (x + 1, y)
         if not cell & 2 and pos not in forbidden_cells \
                 and east not in forbidden_cells:
-            result.add(Dot(center + to_east, style, points, maze.theme))
+            result.append(Dot(center + to_east, float_style, maze.theme))
 
         # South edge dot: both cells must be allowed.
         south = (x, y + 1)
         if not cell & 4 and pos not in forbidden_cells \
                 and south not in forbidden_cells:
-            result.add(Dot(center + to_south, style, points, maze.theme))
+            result.append(Dot(center + to_south, float_style, maze.theme))
 
     return result
