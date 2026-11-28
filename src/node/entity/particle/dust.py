@@ -29,8 +29,8 @@ class Dust(Entity):
             return False
 
         self.offset += self.velocity
-        if get_time() - self.start_time > self.life:
-            self.kill()
-            return False
+        # if get_time() - self.start_time > self.life:
+        #     self.kill()
+        #     return False
 
         return super().update(dt)

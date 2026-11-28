@@ -20,11 +20,12 @@ class Item(Entity):
         super().__init__()
         self.offset = offset
 
-        col = Collider(Vector2(4, 4))
-        col.owner = self
-        col.layer = CollisionLayer.ITEM
-        col.mask = CollisionLayer.PACMAN
-        self.add_child(col)
+        self.collider = Collider(Vector2(4, 4))
+        self.collider.owner = self
+        self.collider.layer = CollisionLayer.ITEM
+        self.collider.mask = CollisionLayer.PACMAN
+        self.add_child(self.collider)
 
-        self.add_child(
-            FloatAnimation(float_style, (offset.x + offset.y) / 100))
+        self.pivot = FloatAnimation(float_style, (offset.x + offset.y) / 100)
+        self.add_child(self.pivot)
+            

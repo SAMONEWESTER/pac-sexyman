@@ -37,7 +37,7 @@ class Fruit(Item):
             theme: int
             ) -> None:
         super().__init__(offset, float_style)
-        self.children[1].add_child(WorldSprite(ASSETS.fruits[theme]))
+        self.pivot.add_child(WorldSprite(ASSETS.fruits[theme]))
 
     def on_collision(self, other: Entity) -> None:
         if isinstance(other, PacMan):

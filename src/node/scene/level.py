@@ -4,7 +4,7 @@ from random import choice, uniform
 from typing import TYPE_CHECKING, Any
 
 import pygame
-from pygame import Vector2
+from pygame import Vector2, Rect
 from pygame.display import get_surface
 from pygame.event import Event
 from pygame.sprite import Group, GroupSingle
@@ -16,7 +16,7 @@ from ..node import Node
 from ..entity.collider import Collider
 from ..entity.camera import Camera
 from ..entity.particle.world_message import WorldMessage
-from ..entity.particle.dust import Dust
+from ..entity.particle.snowstorm import Snowstorm
 from ..entity.sprite.world_sprite import WorldSprite
 from ..entity.sprite.canvas_sprite import CanvasSprite
 from ..entity.item.powerpellet import PowerPellet
@@ -165,7 +165,17 @@ class Level(Scene):
         "Point multiplier for eating multiple ghosts in a row."
         self.bg_color = self.maze.image.get_at((0, 0))
         "Background color to fill the screen with before rendering children."
-        self.last_particle_spawn_time = 0.0
+        maze_rect = Rect(
+            maze_sprite.offset.x,
+            maze_sprite.offset.y,
+            maze.w * 32,
+            maze.h * 32
+        )
+        if maze.theme == 2:
+            self.add_child(Snowstorm(
+                maze_rect,
+                Vector2(0, 0)
+            ))
 
         AUDIO.play_music(music_for_level(self.level))
 
@@ -177,17 +187,6 @@ class Level(Scene):
         if get_time() - self.start_time > self.time_limit:
             self._lose(sounds.TIME_UP)
             return
-
-        if get_time() - self.last_particle_spawn_time >= 0.01:
-            dust = Dust(
-                (255, 255, 255),
-                Vector2(uniform(2.0, 3.0), 0.5),
-                5.0,
-            )
-            dust.offset = Vector2(
-                -128, uniform(self.maze.h * -16, self.maze.h * 32))
-            self.add_child(dust)
-            self.last_particle_spawn_time = get_time()
 
         result = super().update(dt)
         self.collision_manager.update()
