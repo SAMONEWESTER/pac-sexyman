@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from random import choice
+from random import choice, uniform
 from typing import TYPE_CHECKING, Any
 
 import pygame
@@ -16,6 +16,7 @@ from ..node import Node
 from ..entity.collider import Collider
 from ..entity.camera import Camera
 from ..entity.particle.world_message import WorldMessage
+from ..entity.particle.dust import Dust
 from ..entity.sprite.world_sprite import WorldSprite
 from ..entity.sprite.canvas_sprite import CanvasSprite
 from ..entity.item.powerpellet import PowerPellet
@@ -76,11 +77,14 @@ class Level(Scene):
         self.collision_manager = CollisionManager()
 
         # Cheats and debug visualization.
+        # ----------------------------------------------------------------------
         self.invincibility = False
         self.speedup = False
         self.ai_debug = False
         # self.ai_visualizers: list[AIVisualizer] = []
 
+        # All entities are bound to the maze.
+        # ----------------------------------------------------------------------
         style = FloatStyle.from_index(level)
         theme = (level // 3) % len(ASSETS.tilesets)
 
@@ -95,27 +99,27 @@ class Level(Scene):
         maze_sprite.offset.update((maze.w * 16, maze.h * 16))
         self.add_child(maze_sprite)
 
-        # Dots.
+        # Dots progress the level when eaten.
         # ----------------------------------------------------------------------
         dots = spawn_dots(maze, style)
         self.starting_dot_count = len(dots)
         self.current_dot_count = self.starting_dot_count
         self.add_children(dots)
 
-        # Power Pellets.
+        # Power Pellets frighten ghosts when eaten.
         # ----------------------------------------------------------------------
         self.add_children(
             PowerPellet(maze.cell_center(corner), style, theme)
             for corner in maze.corners
         )
 
-        # Pacmen.
+        # Pac-men correspond to players and become inactive when game-overed.
         # ----------------------------------------------------------------------
         self.pacmen = [
             PacMan(maze.center, maze, game.players[i]) for i in range(4)]
         self.add_children(self.pacmen)
 
-        # Ghosts.
+        # Ghosts chase any PacMan instances that are active.
         # ----------------------------------------------------------------------
         self.ghosts = spawn_ghosts(
             maze,
@@ -124,6 +128,7 @@ class Level(Scene):
         )
         self.add_children(self.ghosts)
 
+        # The Player class stores the information of lives and score per player.
         # ----------------------------------------------------------------------
         self.players = game.players
         for i, pacman in enumerate(self.pacmen):
@@ -146,12 +151,9 @@ class Level(Scene):
         #     )
         # )
         self.camera = Camera(
-            (
-                CONFIG.levels[self.level_looped].size[0] * 32,
-                CONFIG.levels[self.level_looped].size[1] * 32
-            ),
-            90
-        )
+            (CONFIG.levels[self.level_looped].size[0] * 32,
+             CONFIG.levels[self.level_looped].size[1] * 32),
+            90)
 
         self.leaderboard = Leaderboard(CONFIG)
         # self.leaderboard_panel = LeaderboardPanel(
@@ -162,6 +164,8 @@ class Level(Scene):
         self.ghost_combo = 1
         "Point multiplier for eating multiple ghosts in a row."
         self.bg_color = self.maze.image.get_at((0, 0))
+        "Background color to fill the screen with before rendering children."
+        self.last_particle_spawn_time = 0.0
 
         AUDIO.play_music(music_for_level(self.level))
 
@@ -173,6 +177,17 @@ class Level(Scene):
         if get_time() - self.start_time > self.time_limit:
             self._lose(sounds.TIME_UP)
             return
+
+        if get_time() - self.last_particle_spawn_time >= 0.01:
+            dust = Dust(
+                (255, 255, 255),
+                Vector2(uniform(2.0, 3.0), 0.5),
+                5.0,
+            )
+            dust.offset = Vector2(
+                -128, uniform(self.maze.h * -16, self.maze.h * 32))
+            self.add_child(dust)
+            self.last_particle_spawn_time = get_time()
 
         result = super().update(dt)
         self.collision_manager.update()
@@ -186,8 +201,8 @@ class Level(Scene):
                 if not e.big:
                     self.current_dot_count -= 1
                     if self.current_dot_count == self.starting_dot_count // 2:
-                        self.__spawn_fruit()
-                        self.__spawn_fruit()
+                        for _ in range(self.maze.theme + 1):
+                            self.__spawn_fruit()
                     elif self.current_dot_count < 1:
                         self.__next_level()
             elif isinstance(e, FrightenGhostsEvent):
@@ -210,7 +225,6 @@ class Level(Scene):
         return result
 
     def draw(self) -> bool:
-        """Draw the maze and every entity in it."""
         if not self.active:
             return False
         self.game.screen.fill(self.bg_color)
@@ -222,45 +236,36 @@ class Level(Scene):
             points: int,
             major: bool = False
             ) -> None:
-        """Give a player points, with a jingle when a life is earned."""
+        """Award points to a player.
+
+        Parameters
+        ----------
+        player_index : int
+            Index of the player to award (0-3).
+        points : int
+            How many points to award.
+        major : bool, optional
+            If the award was major enough to warrant an announcement.
+            By default, ``False``.
+        """
         if self.game.players[player_index].add_points(points):
             AUDIO.play(sounds.EXTRA_LIFE)
         if major:
             self.message(str(points), self.pacmen[player_index].position)
 
     def message(self, message: str, position: Vector2) -> None:
+        """Announce a message in the game world.
+
+        Parameters
+        ----------
+        message : str
+            Message to display.
+        position : Vector2
+            Where to display the message.
+        """
         world_message = WorldMessage(message)
         world_message.offset = position.copy()
         self.add_child(world_message)
-
-    def _lose(self, sound: SoundEffect = sounds.GAME_OVER) -> None:
-        """Lose the game and open the game over screen.
-
-        Players still alive (the time ran out) end their run here, so
-        their score reaches the leaderboard too.
-
-        Args:
-            sound: What to play; the time running out has its own sound.
-        """
-        score = sum(max(x.score, 0) for x in self.game.players)
-        LOGGER.info('game over on level %d with %d points', self.level, score)
-        AUDIO.play(sound)
-        self.__player_start(0)
-        self.__next_level(0)
-        # for index, player in enumerate(self.players):
-        #     if not player.is_over:
-        #         self.__submit_run(index)
-        #         player.end()
-        # self.leaderboard.refresh()
-        # self.game_over_at = get_time()
-
-    def __player_start(self, player_id: int) -> None:
-        LOGGER.info('player %d joined the game', player_id)
-        AUDIO.play(sounds.PLAYER_JOINED)
-        self.game.players[player_id].start(CONFIG.lives)
-        pacman = self.pacmen[player_id]
-        pacman.active = True
-        pacman.start_time = get_time()
 
     def frighten_ghosts(self, duration: float) -> None:
         """Make every ghost edible for a while.
@@ -305,19 +310,21 @@ class Level(Scene):
                         ghost.cheat_speed_multiplier = 1.0
             elif key == pygame.K_4:
                 LOGGER.info("CHEAT: extra lives added")
-                for pacman in self.pacmen:
+                for pacman in (p for p in self.pacmen if p.active):
                     self.message('Extra life!', pacman.position)
                     pacman.player.add_life()
             elif key == pygame.K_5:
                 if self.speedup:
                     LOGGER.info("CHEAT: increased player speed OFF")
                     for pacman in self.pacmen:
-                        self.message('Normal speed!', pacman.position)
+                        if pacman.active:
+                            self.message('Normal speed!', pacman.position)
                         pacman.cheat_speed_multiplier = 1.0
                 else:
                     LOGGER.info("CHEAT: increased player speed ON")
                     for pacman in self.pacmen:
-                        self.message('Increased speed!', pacman.position)
+                        if pacman.active:
+                            self.message('Increased speed!', pacman.position)
                         pacman.cheat_speed_multiplier = 1.5
                 self.speedup = not self.speedup
             elif key == pygame.K_6:
@@ -327,29 +334,12 @@ class Level(Scene):
                     self.frighten_ghosts(5.0)
             elif key == pygame.K_7:
                 LOGGER.info("CHEAT: spawned fruit")
-                self.message('Fruit!', self.__spawn_fruit())
-                # for child in self.children:
-                #     print(child)
-                #     collider = None
-                #     if isinstance(child, Fruit):
-                #         for c in child.children:
-                #             if isinstance(c, Collider):
-                #                 collider = c
-                #                 print(f'fruit collider = {collider}')
-                #     # for c in self.collision_manager.colliders:
-                #     #     if c is collider:
-                #     #         print(c)
-                #         if c in self.collision_manager.colliders:
-                #             print('c is in colliders')
-                #         else:
-                #             print('c is not in collider')
-                #         # else:
-                #         #     print('nah')
+                self.__spawn_fruit()
             elif key == pygame.K_0:
                 LOGGER.info("CHEAT: toggled debug mode")
                 self.message(
                     'Debug mode toggled',
-                    Vector2(self.maze.w * 16, self.maze.h * 16),)
+                    Vector2(self.maze.w * 16, self.maze.h * 16))
                 self.ai_debug = not self.ai_debug
 
         def __handle_game_over_key(
@@ -394,81 +384,88 @@ class Level(Scene):
         if CONFIG.cheatmode:
             __handle_cheats(event.key)
 
+    def _lose(self, sound: SoundEffect = sounds.GAME_OVER) -> None:
+        """Lose the game and open the game over screen.
+
+        Players still alive (the time ran out) end their run here, so
+        their score reaches the leaderboard too.
+
+        Args:
+            sound: What to play; the time running out has its own sound.
+        """
+        score = sum(max(x.score, 0) for x in self.game.players)
+        LOGGER.info('game over on level %d with %d points', self.level, score)
+        AUDIO.play(sound)
+        self.__player_start(0)
+        self.__next_level(0)
+        # for index, player in enumerate(self.players):
+        #     if not player.is_over:
+        #         self.__submit_run(index)
+        #         player.end()
+        # self.leaderboard.refresh()
+        # self.game_over_at = get_time()
+
+    def __player_start(self, index: int) -> None:
+        """Setup a player and their pacman's starting conditions
+        so they can start the game.
+
+        Parameters
+        ----------
+        index : int
+            Index of the player to start.
+        """
+        LOGGER.info('player %d joined the game', index)
+        AUDIO.play(sounds.PLAYER_JOINED)
+        self.game.players[index].start(CONFIG.lives)
+        pacman = self.pacmen[index]
+        pacman.active = True
+        pacman.start_time = get_time()
+
     def __next_level(self, level: int | None = None) -> None:
-        "Start the next level."
+        """Go to the next level, or a specific level.
+
+        Parameters
+        ----------
+        level : int | None, optional
+            Index of the level to go to.
+            By default, ``None``,
+            which means the next level will be the current level + 1.
+        """
         if level is None:
             level = self.level + 1
+            score = sum(x.score for x in self.players)
+            LOGGER.info('level %d cleared with %d points', self.level, score)
+            AUDIO.play(sounds.LEVEL_CLEARED)
         self.next_scene = Level(self.game, level)
 
-    def __spawn_fruit(self) -> Vector2:
+    def __spawn_fruit(self) -> None:
+        "Spawn a fruit in a random corridor or junction in the level."
         position = choice(tuple(self.maze.corridors | self.maze.junctions))
         LOGGER.info("spawning fruit at (%d, %d)", *position)
+        # AUDIO.play(sounds.FRUIT_SPAWN)  # There should be a sound here!
         pixel_position = cell_center(position)
         fruit = Fruit(
             pixel_position,
             FloatStyle.from_index(self.level),
             self.level_looped)
         self.add_child(fruit)
-        return pixel_position
+        self.message('Fruit!', pixel_position)
 
     # def __apply_rules(self) -> None:
     #     """Eating, scoring, losing lives and clearing the level."""
     #     for i, pacman in enumerate(self.pacmen.sprites()):
-            # dots = eat(pac_man, self.dots)
-            # if dots:
-            #     AUDIO.play(sounds.DOT_EATEN)
-            # for dot in dots:
-            #     self._award(pac_man.player, points(dot))
-            #     if len(self.dots) == self.starting_dot_count // 2:
-            #         self.__spawn_fruit()
-            #     pac_man.lag = 0.1
-            # for pellet in eat(pac_man, self.power_pellets):
-            #     LOGGER.info('power pellet eaten by player %d', pacman.player)
-            #     AUDIO.play(sounds.POWER_PELLET_EATEN)
-            #     self._award(pac_man.player, points(pellet))
-            #     pellet.activate(self)
-            #     self.ghost_combo = 1
-            #     pac_man.lag = 0.1
-            # for fruit in eat(pacman, self.fruits):
-            #     LOGGER.info('fruit eaten by player %d', pacman.player)
-            #     AUDIO.play(sounds.POWER_PELLET_EATEN)
-            #     scored_points = points(fruit) * (self.level + 1)
-            #     self._award(pacman.player, scored_points)
-            #     self.message(pacman.pos, scored_points)
-            #     pacman.lag = 0.1
-
             # for ghost in touched_ghosts(pacman, self.ghosts):
-            #     if ghost.is_edible:
-            #         LOGGER.info('ghost eaten by player %d', pacman.player)
-            #         AUDIO.play(sounds.GHOST_EATEN)
-            #         scored_points = points(ghost) * self.ghost_combo
-            #         self._award(pacman.player, scored_points)
-            #         self.message(pacman.pos, scored_points)
-            #         ghost.get_eaten()
-            #         self.ghost_combo *= 2
-            #         pacman.lag = 0.1
-            #     elif ghost.is_dangerous \
+            #     if ghost.is_dangerous 
             #             and not pacman.is_invincible(get_time()):
-            #         LOGGER.info('player %d caught by ghost', pacman.player)
-            #         self.players[pacman.player].lives -= 1
             #         if not self.players[pacman.player].is_over:
             #             AUDIO.play(sounds.PLAYER_DIED)
-            #             pacman.respawn(get_time())
             #         else:
             #             LOGGER.info(
             #                 'player %d ran out of lives with %d points',
             #                 pacman.player, self.players[pacman.player].score)
             #             # self.__submit_run(pac_man.player)
-            #             pacman.kill()
             #             if not self.pacmen:
             #                 self._lose()
             #             else:
             #                 AUDIO.play(sounds.PLAYER_OUT)
-            #         ghost.lag = 0.25
             #         return
-
-        # if not self.dots:
-        #     score = sum(x.score for x in self.players)
-        #     LOGGER.info('level %d cleared with %d points', self.level, score)
-        #     AUDIO.play(sounds.LEVEL_CLEARED)
-        #     self.next_scene = Level(self.players, self.level + 1)

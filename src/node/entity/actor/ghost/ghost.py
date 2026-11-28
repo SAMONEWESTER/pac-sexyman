@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 
 from pygame import Surface
 
-from .....config import CONFIG
 from .....game.events import EatGhostEvent
 from .....grid import Cell, Direction, MOVEMENT_DIRECTIONS
 from ..actor import Actor
@@ -21,6 +20,8 @@ from ...collider import CollisionLayer
 from ...float_animation import FloatAnimation, FloatStyle
 from ....animator import Animator
 from .....resources import ASSETS
+from .....audio import AUDIO, sounds
+from .....errors import LOGGER
 
 if TYPE_CHECKING:
     from .....level import Maze
@@ -163,9 +164,14 @@ class Ghost(Actor):
             return self.cell[0] + d.dx, self.cell[1] + d.dy
 
         # Find the closest pac-man.
-        self.target_pacman = min(
-            (p for p in self.pacmen if p.active),
-            key=lambda x: self.maze.distances_from(self.cell)[x.cell])
+        active_pacmen = [p for p in self.pacmen if p.active]
+        if active_pacmen:
+            self.target_pacman = min(
+                (p for p in self.pacmen if p.active),
+                key=lambda x: self.maze.distances_from(self.cell)[x.cell])
+        else:
+            self.target_pacman = min(self.pacmen,
+                key=lambda x: self.maze.distances_from(self.cell)[x.cell])
 
         self.animator.play(('walk', self.__look_direction()), True)
 
@@ -213,8 +219,15 @@ class Ghost(Actor):
         if isinstance(other, PacMan):
             if self.state == GhostState.CHASE:
                 if not other.is_invincible:
+                    LOGGER.info(
+                        'player %d caught by %s',
+                        other.player.index,
+                        self.name.capitalize())
+                    other.player.lives -= 1
                     other.respawn()
             else:
+                LOGGER.info('ghost eaten by player %d', other.player.index)
+                AUDIO.play(sounds.GHOST_EATEN)
                 self.root.game_events.append(EatGhostEvent(
                     player_index=other.player.index,))
                 other.lag = 0.125

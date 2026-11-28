@@ -1,9 +1,9 @@
 from ....resources import ASSETS
+from ....audio import AUDIO, sounds
 
 from pygame import Vector2
 
 from ....game.events import EatDotEvent
-from ....config.config import CONFIG
 from .item import Item
 from ..sprite.world_sprite import WorldSprite
 from ..float_animation import FloatStyle
@@ -40,6 +40,7 @@ class Dot(Item):
 
     def on_collision(self, other: Entity) -> None:
         if isinstance(other, PacMan):
+            AUDIO.play(sounds.DOT_EATEN)
             self.root.game_events.append(EatDotEvent(
                 player_index=other.player.index))
             other.lag = 0.125

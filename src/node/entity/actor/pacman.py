@@ -110,11 +110,3 @@ class PacMan(Actor):
             return self.direction
         self.animator.stop()
         return Direction.NONE
-
-    def on_collision(self, other: Actor) -> None:
-        "Pac-Man dies when colliding with a ghost, unless invincible."
-        # if isinstance(other, Ghost):
-        #     if other.state == GhostState.FRIGHTENED:
-        #         other.get_eaten()
-        #     elif not self.is_invincible:
-        #         self.respawn()

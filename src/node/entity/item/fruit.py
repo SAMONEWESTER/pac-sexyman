@@ -1,9 +1,10 @@
 from ....resources import ASSETS
+from ....audio import AUDIO, sounds
+from ....errors import LOGGER
 
 from pygame import Vector2
 
 from ....game.events import EatFruitEvent
-from ....config.config import CONFIG
 from .item import Item
 from ..sprite.world_sprite import WorldSprite
 from ..float_animation import FloatStyle
@@ -40,6 +41,8 @@ class Fruit(Item):
 
     def on_collision(self, other: Entity) -> None:
         if isinstance(other, PacMan):
+            LOGGER.info('fruit eaten by player %d', other.player.index)
+            AUDIO.play(sounds.POWER_PELLET_EATEN)
             self.root.game_events.append(EatFruitEvent(
                 player_index=other.player.index))
             other.lag = 0.125
