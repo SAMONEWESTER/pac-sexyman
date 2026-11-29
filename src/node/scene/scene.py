@@ -5,7 +5,7 @@ if TYPE_CHECKING:
 
 from abc import abstractmethod
 
-from pygame import Surface
+from pygame.event import Event
 
 from ...game.collision_manager import CollisionManager
 from ...game.events import GameEvent
@@ -29,7 +29,7 @@ class Scene(Node):
         "Event queue for all game events."
 
     @abstractmethod
-    def handle_key(self, key: int) -> None:
+    def handle_key(self, event: Event) -> None:
         """Handle a key press event.
 
         Args:

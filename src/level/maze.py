@@ -14,7 +14,7 @@ from pygame.sprite import AbstractGroup, Sprite
 from ..config import TILE_SIZE
 from ..errors import MazeError
 from ..grid import Cell, MOVEMENT_DIRECTIONS
-from ..resources import ASSETS
+from ..resources import ASSETS, Frames
 
 
 class Maze(Sprite):
@@ -104,11 +104,7 @@ class Maze(Sprite):
         "Cells with 1 exit."
 
         # Initializing the maze graphics.
-        self.image = Surface((size[0] * TILE_SIZE, size[1] * TILE_SIZE))
-        self.rect = self.image.get_rect()
-        tileset = ASSETS.tilesets[theme]
-        for (x, y), cell in self:
-            self.image.blit(tileset[cell], (x * TILE_SIZE, y * TILE_SIZE))
+        self.render()
 
     @property
     def w(self) -> int:
@@ -124,6 +120,19 @@ class Maze(Sprite):
     def center(self) -> tuple[int, int]:
         "Center of the maze, in cells."
         return (self.w // 2, self.h // 2)
+
+    def render(self, tileset: Frames | None = None) -> Surface:
+        if tileset is None:
+            tileset = ASSETS.tilesets[self.theme]
+            self.image = Surface((self.size[0] * 32, self.size[1] * 32))
+            for (x, y), cell in self:
+                self.image.blit(tileset[cell], (x * 32, y * 32))
+            image = self.image
+        else:
+            image = Surface((self.size[0] * 32, self.size[1] * 32))
+            for (x, y), cell in self:
+                image.blit(tileset[cell], (x * 32, y * 32))
+        return image
 
     def nearest_open_cell(self, target: Cell) -> Cell:
         """Return the open cell closest to ``target``.

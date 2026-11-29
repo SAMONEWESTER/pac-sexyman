@@ -6,6 +6,8 @@ from math import pi
 from random import random
 from typing import TYPE_CHECKING
 
+from pygame import Surface
+
 from ....game.player import Player
 from ....grid import Direction, Cell
 from ....resources import ASSETS
@@ -40,7 +42,7 @@ class PacMan(Actor):
         Player this Pac-Man belongs to, for multiplayer.
     """
     def __init__(self, cell: Cell, maze: Maze, player: Player) -> None:
-        super().__init__(cell, maze, 4.0)
+        super().__init__(cell, maze, 3.5)
         self.player = player
 
         self.wanted = Direction.NONE
@@ -53,7 +55,7 @@ class PacMan(Actor):
         self.add_child(pivot)
 
         index = self.player.index
-        self.sprite = WorldSprite(ASSETS.pacman[index, self.facing, 0][0])
+        self.sprite = WorldSprite(Surface((0, 0)))
         self.sprite.offset.update((0.0, -2.0))
         pivot.add_child(self.sprite)
 

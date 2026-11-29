@@ -1,24 +1,21 @@
 from __future__ import annotations
 
-from random import choice, uniform
+from random import choice
 from typing import TYPE_CHECKING, Any
 
 import pygame
 from pygame import Vector2, Rect
-from pygame.display import get_surface
 from pygame.event import Event
-from pygame.sprite import Group, GroupSingle
 
 # from ...debug.ai_visualizer import AIVisualizer
 # from ...entities.ui.leaderboard_panel import LeaderboardPanel
 
-from ..node import Node
-from ..entity.collider import Collider
 from ..entity.camera import Camera
 from ..entity.particle.world_message import WorldMessage
+from ..entity.particle.suspended_dust import SuspendedDust
+from ..entity.particle.falling_leaves import FallingLeaves
 from ..entity.particle.snowstorm import Snowstorm
 from ..entity.sprite.world_sprite import WorldSprite
-from ..entity.sprite.canvas_sprite import CanvasSprite
 from ..entity.item.powerpellet import PowerPellet
 from ..entity.item.fruit import Fruit
 from ..entity.float_animation import FloatStyle
@@ -30,7 +27,7 @@ from ...game.events import (
     EatDotEvent,
     EatFruitEvent,
     EatGhostEvent,
-    CameraShakeEvent
+    # CameraShakeEvent
 )
 if TYPE_CHECKING:
     from ...game import Game
@@ -47,7 +44,7 @@ from ...controls import (
     Controls
 )
 from ...grid import cell_center
-from ...resources import ASSETS, text_to_image
+from ...resources import ASSETS
 from ...config import CONFIG
 from ...level import Maze, spawn_ghosts, spawn_dots
 from .scene import Scene
@@ -88,16 +85,25 @@ class Level(Scene):
         style = FloatStyle.from_index(level)
         theme = (level // 3) % len(ASSETS.tilesets)
 
-        maze_size = \
-            CONFIG.levels[self.level_looped].size
+        maze_size = CONFIG.levels[self.level_looped].size
         maze_area = maze_size[0] * maze_size[1]
         self.time_limit = \
             maze_area * (maze_area * 0.002 + CONFIG.time_multiplier)
         maze = Maze(maze_size, theme, None if level else CONFIG.seed)
         self.maze = maze
-        maze_sprite = WorldSprite(maze.image)
-        maze_sprite.offset.update((maze.w * 16, maze.h * 16))
-        self.add_child(maze_sprite)
+        self.maze_sprite = WorldSprite(maze.image)
+        self.maze_sprite.offset.update((maze.w * 16, maze.h * 16))
+        self.add_child(self.maze_sprite)
+        # if self.level_looped == 6:
+        #     self.maze_sprite.active = False
+        #     self.maze_sprite_b = WorldSprite(
+        #         maze.render(ASSETS.ice_tilesets[0]))
+        #     self.maze_sprite_b.offset.update((maze.w * 16, maze.h * 16))
+        #     self.add_child(self.maze_sprite_b)
+        #     self.maze_sprite_c = WorldSprite(
+        #         maze.render(ASSETS.ice_tilesets[1]))
+        #     self.maze_sprite_c.offset.update((maze.w * 16, maze.h * 16))
+        #     self.add_child(self.maze_sprite_c)
 
         # Dots progress the level when eaten.
         # ----------------------------------------------------------------------
@@ -128,7 +134,7 @@ class Level(Scene):
         )
         self.add_children(self.ghosts)
 
-        # The Player class stores the information of lives and score per player.
+        # The Player class stores the lives and score for each player.
         # ----------------------------------------------------------------------
         self.players = game.players
         for i, pacman in enumerate(self.pacmen):
@@ -166,16 +172,18 @@ class Level(Scene):
         self.bg_color = self.maze.image.get_at((0, 0))
         "Background color to fill the screen with before rendering children."
         maze_rect = Rect(
-            maze_sprite.offset.x,
-            maze_sprite.offset.y,
+            self.maze_sprite.offset.x,
+            self.maze_sprite.offset.y,
             maze.w * 32,
             maze.h * 32
         )
-        if maze.theme == 2:
-            self.add_child(Snowstorm(
-                maze_rect,
-                Vector2(0, 0)
-            ))
+        match maze.theme:
+            case 1:
+                self.add_child(FallingLeaves(maze_rect))
+            case 2:
+                self.add_child(Snowstorm(maze_rect))
+            case _:
+                self.add_child(SuspendedDust(maze_rect))
 
         AUDIO.play_music(music_for_level(self.level))
 
@@ -204,6 +212,10 @@ class Level(Scene):
                             self.__spawn_fruit()
                     elif self.current_dot_count < 1:
                         self.__next_level()
+                # if self.level == 6:
+                #     self.maze_sprite_c.image.set_alpha(
+                #         255 *
+                #         self.current_dot_count // self.starting_dot_count)
             elif isinstance(e, FrightenGhostsEvent):
                 self.frighten_ghosts(e.duration)
                 self.ghost_combo = 1
@@ -453,18 +465,18 @@ class Level(Scene):
     # def __apply_rules(self) -> None:
     #     """Eating, scoring, losing lives and clearing the level."""
     #     for i, pacman in enumerate(self.pacmen.sprites()):
-            # for ghost in touched_ghosts(pacman, self.ghosts):
-            #     if ghost.is_dangerous 
-            #             and not pacman.is_invincible(get_time()):
-            #         if not self.players[pacman.player].is_over:
-            #             AUDIO.play(sounds.PLAYER_DIED)
-            #         else:
-            #             LOGGER.info(
-            #                 'player %d ran out of lives with %d points',
-            #                 pacman.player, self.players[pacman.player].score)
-            #             # self.__submit_run(pac_man.player)
-            #             if not self.pacmen:
-            #                 self._lose()
-            #             else:
-            #                 AUDIO.play(sounds.PLAYER_OUT)
-            #         return
+    #         for ghost in touched_ghosts(pacman, self.ghosts):
+    #             if ghost.is_dangerous \
+    #                     and not pacman.is_invincible(get_time()):
+    #                 if not self.players[pacman.player].is_over:
+    #                     AUDIO.play(sounds.PLAYER_DIED)
+    #                 else:
+    #                     LOGGER.info(
+    #                         'player %d ran out of lives with %d points',
+    #                         pacman.player, self.players[pacman.player].score)
+    #                     # self.__submit_run(pac_man.player)
+    #                     if not self.pacmen:
+    #                         self._lose()
+    #                     else:
+    #                         AUDIO.play(sounds.PLAYER_OUT)
+    #                 return
