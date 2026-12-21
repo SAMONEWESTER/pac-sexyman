@@ -15,7 +15,7 @@
   "online_leaderboard": true,
   "player_names": ["SAMONE", "P2", "P3", "P4"],
   "resolution": [1920, 1080],
-  "fullscreen": true,
+  "fullscreen": false,
   # level configurations
   "levels": [
     # Pipeyard

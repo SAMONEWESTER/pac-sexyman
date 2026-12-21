@@ -6,7 +6,7 @@ if TYPE_CHECKING:
 from pygame.event import Event
 
 from .scene import Scene
-from .level import Level
+from .title import Title
 from ..entity.sprite.world_sprite import WorldSprite
 from ..entity.camera import Camera
 from ...resources import text_to_image
@@ -17,22 +17,18 @@ from ...controls import Controls
 class Splash(Scene):
     def __init__(self, game: Game):
         super().__init__(game)
-        self.camera = Camera((256, 256))
+        self.camera = Camera((256, 224))
         self.controls = Controls()
 
-        title = WorldSprite(text_to_image("PAC-MAN: REARRANGEMENT"))
-        title.offset.update((128, 120))
-        self.add_child(title)
-
-        credits = WorldSprite(text_to_image("by swester and ekramer"))
-        credits.offset.update((128, 136))
+        credits = WorldSprite(text_to_image("ekramer and swester present..."))
+        credits.offset.update((128, 112))
         self.add_child(credits)
 
     def update(self, dt: float) -> bool:
         if not self.active:
             return False
         if get_time() > 4.0:
-            self.next_scene = Level(self.game, 0)
+            self.next_scene = Title(self.game)
         return super().update(dt)
 
     def draw(self) -> bool:
@@ -42,4 +38,4 @@ class Splash(Scene):
 
     def handle_key(self, event: Event) -> None:
         if self.controls.action_for(event.key):
-            self.next_scene = Level(self.game, 0)
+            self.next_scene = Title(self.game)
