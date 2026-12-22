@@ -54,11 +54,7 @@ class Assets:
         # tileset/
         self.tilesets = tuple(
             self.__load_sliced('tileset/' + str(i)) for i in range(4))
-        self.special_tilesets = {
-            '2b': self.__load_sliced('tileset/2b'),
-            '2c': self.__load_sliced('tileset/2c'),
-            'boom': self.__load_sliced('tileset/boom'),
-        }
+        self.tileset_boom = self.__load_sliced('tileset/boom')
 
         # obj/
         self.pac_dots = self.__load_sliced('obj/pac_dot', RECT_8)
@@ -98,6 +94,7 @@ class Assets:
         }
         leaves = self.__load_sliced('particle/leaf', RECT_8)
         self.leaves = leaves + tuple(flip(x, True, False) for x in leaves)
+        self.snowflakes = self.__load_sliced('particle/snowflake', RECT_8)
 
     def __build_pacmanimation(self, player: int) -> AnimationDict:
         rows = [

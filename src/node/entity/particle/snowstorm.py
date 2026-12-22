@@ -15,7 +15,7 @@ class Snowstorm(Node):
 
         self.multiplier = 1.0
         self.last_spawn_time = 0.0
-        self.dust_images = ASSETS.dust['lightblue'], ASSETS.dust['white']
+        self.dust_images = ASSETS.snowflakes
 
     def update(self, dt: float) -> bool:
         "Returns whether the node is active and should be updated."
