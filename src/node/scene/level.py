@@ -94,16 +94,6 @@ class Level(Scene):
         self.maze_sprite = WorldSprite(maze.image)
         self.maze_sprite.offset.update((maze.w * 16, maze.h * 16))
         self.add_child(self.maze_sprite)
-        # if self.level_looped == 6:
-        #     self.maze_sprite.active = False
-        #     self.maze_sprite_b = WorldSprite(
-        #         maze.render(ASSETS.ice_tilesets[0]))
-        #     self.maze_sprite_b.offset.update((maze.w * 16, maze.h * 16))
-        #     self.add_child(self.maze_sprite_b)
-        #     self.maze_sprite_c = WorldSprite(
-        #         maze.render(ASSETS.ice_tilesets[1]))
-        #     self.maze_sprite_c.offset.update((maze.w * 16, maze.h * 16))
-        #     self.add_child(self.maze_sprite_c)
 
         # Dots progress the level when eaten.
         # ----------------------------------------------------------------------
@@ -212,10 +202,6 @@ class Level(Scene):
                             self.__spawn_fruit()
                     elif self.current_dot_count < 1:
                         self.__next_level()
-                # if self.level == 6:
-                #     self.maze_sprite_c.image.set_alpha(
-                #         255 *
-                #         self.current_dot_count // self.starting_dot_count)
             elif isinstance(e, FrightenGhostsEvent):
                 self.frighten_ghosts(e.duration)
                 self.ghost_combo = 1
@@ -451,6 +437,8 @@ class Level(Scene):
 
     def __spawn_fruit(self) -> None:
         "Spawn a fruit in a random corridor or junction in the level."
+        # We should mark cells already occupied by a fruit as forbidden,
+        # so we don't spawn another fruit there.
         position = choice(tuple(self.maze.corridors | self.maze.junctions))
         LOGGER.info("spawning fruit at (%d, %d)", *position)
         # AUDIO.play(sounds.FRUIT_SPAWN)  # There should be a sound here!
@@ -460,7 +448,7 @@ class Level(Scene):
             FloatStyle.from_index(self.level),
             self.level_looped)
         self.add_child(fruit)
-        self.message('Fruit!', pixel_position)
+        self.message('Yum!', pixel_position)
 
     # def __apply_rules(self) -> None:
     #     """Eating, scoring, losing lives and clearing the level."""
