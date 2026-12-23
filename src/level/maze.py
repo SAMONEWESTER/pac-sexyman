@@ -5,11 +5,9 @@ from __future__ import annotations
 from random import choice
 from collections import deque
 from collections.abc import Iterator
-from typing import Any
 
 from mazegen import MazeGenerator
 from pygame import Surface, Vector2
-from pygame.sprite import AbstractGroup, Sprite
 
 from ..config import TILE_SIZE
 from ..errors import MazeError
@@ -17,7 +15,7 @@ from ..grid import Cell, MOVEMENT_DIRECTIONS
 from ..resources import ASSETS, Frames
 
 
-class Maze(Sprite):
+class Maze():
     """Wrapper around the maze generator class, for ease of use.
 
     Further transforms the maze layout to make it compliant with
@@ -34,8 +32,6 @@ class Maze(Sprite):
         The theme to use for the maze.
     seed: int
         Generator seed, ``0`` for a random maze.
-    *groups: AbstractGroup[Any]
-        Sprite groups to add the maze to.
 
     Raises
     ------
@@ -48,9 +44,8 @@ class Maze(Sprite):
             size: tuple[int, int] = (15, 15),
             theme: int = 0,
             seed: int = 0,
-            *groups: AbstractGroup[Any],
             ) -> None:
-        super().__init__(*groups)
+        super().__init__()
         try:
             mazegen = MazeGenerator(
                 *size,

@@ -2,8 +2,6 @@ from .node import Node
 from .entity.sprite.sprite import Sprite
 from ..resources import Animation, AnimationKey, AnimationDict
 
-from pprint import pprint
-
 
 class Animator(Node):
     def __init__(

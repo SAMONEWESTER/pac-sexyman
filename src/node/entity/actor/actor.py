@@ -10,7 +10,7 @@ from pygame import Vector2
 from ....config import TILE_SIZE
 from ....grid import Cell, Direction
 from ..entity import Entity
-from ..collider import Collider, CollisionLayer
+from ..collider import Collider
 from ....utils.get_time import get_time
 
 if TYPE_CHECKING:

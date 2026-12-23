@@ -61,13 +61,14 @@ class Ghost(Actor):
     ghosts: list[Ghost]
         Ghosts, including itself.
     """
+
     def __init__(
-            self,
-            cell: Cell,
-            maze: Maze,
-            pacmen: list[PacMan],
-            ghosts: list[Ghost],
-            ) -> None:
+        self,
+        cell: Cell,
+        maze: Maze,
+        pacmen: list[PacMan],
+        ghosts: list[Ghost],
+    ) -> None:
         super().__init__(cell, maze, 2.5)
         self.pacmen = pacmen
         self.ghosts = ghosts
@@ -95,7 +96,8 @@ class Ghost(Actor):
         pivot.add_child(self.eyes_sprite)
 
         self.animator = Animator(
-            self.sprite, ASSETS.ghost_animations[self.name])
+            self.sprite, ASSETS.ghost_animations[self.name]
+        )
         self.sprite.add_child(self.animator)
 
     @abstractmethod
@@ -120,8 +122,8 @@ class Ghost(Actor):
         self.reverse()
 
         self.animator.stop()
-        self.animator.animations = ASSETS.ghost_animations['ghost_frightened']
-        self.animator.play(('walk', self.__look_direction()), True)
+        self.animator.animations = ASSETS.ghost_animations["ghost_frightened"]
+        self.animator.play(("walk", self.__look_direction()), True)
 
     def calm(self) -> None:
         "Back to normal: hunting, dangerous, full speed."
@@ -135,7 +137,7 @@ class Ghost(Actor):
 
         self.animator.stop()
         self.animator.animations = ASSETS.ghost_animations[self.name]
-        self.animator.play(('walk', self.__look_direction()), True)
+        self.animator.play(("walk", self.__look_direction()), True)
 
     def get_eaten(self) -> None:
         "Pac-Man ate the ghost: the eyes run to the corner."
@@ -168,16 +170,21 @@ class Ghost(Actor):
         if active_pacmen:
             self.target_pacman = min(
                 (p for p in self.pacmen if p.active),
-                key=lambda x: self.maze.distances_from(self.cell)[x.cell])
+                key=lambda x: self.maze.distances_from(self.cell)[x.cell],
+            )
         else:
-            self.target_pacman = min(self.pacmen,
-                key=lambda x: self.maze.distances_from(self.cell)[x.cell])
+            self.target_pacman = min(
+                self.pacmen,
+                key=lambda x: self.maze.distances_from(self.cell)[x.cell],
+            )
 
-        self.animator.play(('walk', self.__look_direction()), True)
+        self.animator.play(("walk", self.__look_direction()), True)
 
         options = [
-            d for d in MOVEMENT_DIRECTIONS
-            if self._can_move(d) and d is not self.direction.opposite]
+            d
+            for d in MOVEMENT_DIRECTIONS
+            if self._can_move(d) and d is not self.direction.opposite
+        ]
         if not options:  # Dead end: the only way out is back.
             options = [d for d in MOVEMENT_DIRECTIONS if self._can_move(d)]
         if not options:
@@ -186,7 +193,8 @@ class Ghost(Actor):
         if self.state is GhostState.FRIGHTENED:
             from_pac_man = self.maze.distances_from(self.target_pacman.cell)
             return max(
-                options, key=lambda d: from_pac_man.get(__next_cell(d), 0))
+                options, key=lambda d: from_pac_man.get(__next_cell(d), 0)
+            )
 
         # Targets may lie outside the maze or inside the 42: snap them.
         if self.state is GhostState.EATEN:
@@ -196,11 +204,13 @@ class Ghost(Actor):
             self.target = self.maze.nearest_open_cell(self.spawn_cell)
         else:
             self.target = self.maze.nearest_open_cell(
-                self.chase_target(self.target_pacman))
+                self.chase_target(self.target_pacman)
+            )
         to_target = self.maze.distances_from(self.target)
         unreachable = self.maze.w * self.maze.h
         wishdir = min(
-            options, key=lambda d: to_target.get(__next_cell(d), unreachable))
+            options, key=lambda d: to_target.get(__next_cell(d), unreachable)
+        )
         if wishdir != self.direction:
             self.lag = 0.2
         self.eyes_sprite.image = ASSETS.ghost_eyes[wishdir]
@@ -220,15 +230,19 @@ class Ghost(Actor):
             if self.state == GhostState.CHASE:
                 if not other.is_invincible:
                     LOGGER.info(
-                        'player %d caught by %s',
+                        "player %d caught by %s",
                         other.player.index,
-                        self.name.capitalize())
+                        self.name.capitalize(),
+                    )
                     other.player.lives -= 1
                     other.respawn()
             else:
-                LOGGER.info('ghost eaten by player %d', other.player.index)
+                LOGGER.info("ghost eaten by player %d", other.player.index)
                 AUDIO.play(sounds.GHOST_EATEN)
-                self.root.game_events.append(EatGhostEvent(
-                    player_index=other.player.index,))
+                self.root.game_events.append(
+                    EatGhostEvent(
+                        player_index=other.player.index,
+                    )
+                )
                 other.lag = 0.125
                 self.get_eaten()

@@ -29,6 +29,7 @@ class Action(Enum):
     P4_CONFIRM = auto()
     QUIT = auto()
 
+
 P1_DIRECTIONS: dict[Action, Direction] = {
     Action.P1_UP: Direction.N,
     Action.P1_DOWN: Direction.S,

@@ -4,8 +4,6 @@ Change a number here to tweak how the game feels. Speeds are in cells
 per second, times in seconds, distances in cells unless noted.
 """
 
-from dataclasses import dataclass
-
 
 # Pac-Man.
 # -----------------------------------------------------------------------------

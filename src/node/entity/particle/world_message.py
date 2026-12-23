@@ -4,7 +4,7 @@ from pygame import Vector2
 
 from ..entity import Entity
 from ..sprite.world_sprite import WorldSprite
-from ....resources import text_to_image
+from ....resources import render_text
 from ....utils.get_time import get_time
 
 
@@ -15,7 +15,7 @@ class WorldMessage(Entity):
 
         self.life = 0.85 + (len(message) * 0.05)
 
-        sprite = WorldSprite(text_to_image(message))
+        sprite = WorldSprite(render_text(message))
         self.add_child(sprite)
 
     def update(self, dt: float) -> bool:

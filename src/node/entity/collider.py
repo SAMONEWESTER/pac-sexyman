@@ -1,9 +1,8 @@
 from enum import IntFlag, auto
 
-from pygame import Rect, Vector2, SRCALPHA, Surface
+from pygame import Rect, Vector2
 
 from .entity import Entity
-from .sprite.world_sprite import WorldSprite
 
 
 class CollisionLayer(IntFlag):

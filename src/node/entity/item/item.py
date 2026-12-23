@@ -28,4 +28,3 @@ class Item(Entity):
 
         self.pivot = FloatAnimation(float_style, (offset.x + offset.y) / 100)
         self.add_child(self.pivot)
-            

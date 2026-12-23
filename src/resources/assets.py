@@ -34,7 +34,9 @@ ALPHA_UPPER_WIDTHS: dict[str, int] = {
     'J': 8, 'K': 8, 'L': 8, 'M': 10, 'N': 9, 'O': 9, 'P': 8, 'Q': 9, 'R': 8,
     'S': 8, 'T': 8, 'U': 9, 'V': 9, 'W': 14, 'X': 9, 'Y': 8, 'Z': 8}
 PUNCTUATION_WIDTHS: dict[str, int] = {
-    '.': 4, ',': 4, '!': 4, '?': 8, '-': 8, ':': 4, ';': 4}
+    '.': 4, ',': 4, '!': 4, '?': 8, '+': 8, '-': 8, ':': 4, ';': 4, '_': 10,
+    '/': 6, '\\': 6, "'": 4, '"': 7, '<': 10, '>': 10, '=': 10, '(': 7, ')': 7,
+    '{': 8, '}': 8, '[': 7, ']': 7}
 
 AnimationKey = tuple[str, Direction]
 AnimationDict = dict[AnimationKey, Animation]
@@ -55,6 +57,7 @@ class Assets:
         self.tilesets = tuple(
             self.__load_sliced('tileset/' + str(i)) for i in range(4))
         self.tileset_boom = self.__load_sliced('tileset/boom')
+        self.tileset_title = self.__load_sliced('tileset/title')
 
         # obj/
         self.pac_dots = self.__load_sliced('obj/pac_dot', RECT_8)
@@ -76,6 +79,8 @@ class Assets:
         self.time_card = self.__load_quick('hud/time_card')
         self.player_card = self.__load_sliced(
             'hud/player_card', Rect(0, 0, 80, 42))
+        self.title = self.__load_quick('hud/title')
+        self.subtitle = self.__load_quick('hud/subtitle')
 
         # particle/
         black = Surface((2, 2))

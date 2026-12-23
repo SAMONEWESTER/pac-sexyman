@@ -3,8 +3,6 @@ import json
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pygame.display import get_desktop_sizes
-
 from pydantic import (
     BaseModel,
     Field,

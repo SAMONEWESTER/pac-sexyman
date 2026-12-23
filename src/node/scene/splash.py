@@ -9,7 +9,7 @@ from .scene import Scene
 from .title import Title
 from ..entity.sprite.world_sprite import WorldSprite
 from ..entity.camera import Camera
-from ...resources import text_to_image
+from ...resources import render_text
 from ...utils.get_time import get_time
 from ...controls import Controls
 
@@ -20,8 +20,16 @@ class Splash(Scene):
         self.camera = Camera((256, 224))
         self.controls = Controls()
 
-        credits = WorldSprite(text_to_image("ekramer and swester present..."))
+        credits = WorldSprite(render_text("A game by"))
+        credits.offset.update((128, 80))
+        self.add_child(credits)
+
+        credits = WorldSprite(render_text("ekramer (krameraad)"))
         credits.offset.update((128, 112))
+        self.add_child(credits)
+
+        credits = WorldSprite(render_text("swester (SAMONE)"))
+        credits.offset.update((128, 128))
         self.add_child(credits)
 
     def update(self, dt: float) -> bool:
